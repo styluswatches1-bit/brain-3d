@@ -2,9 +2,9 @@ name: sec-filings
 
 on:
   schedule:
-    # 7:37, 11:37, 3:37, 5:37 and 9:37 Central on weekdays (winter time; an hour later in summer)
-    - cron: "37 13,17,21,23 * * 1-5"
-    - cron: "37 3 * * 2-6"
+    # every 20 minutes on weekdays, 5 AM to 6 PM Central, then hourly until 9 PM (winter time; an hour later in summer)
+    - cron: "5,25,45 11-23 * * 1-5"
+    - cron: "5 0-3 * * 2-6"
   workflow_dispatch:
 
 permissions:
@@ -27,7 +27,7 @@ jobs:
         env:
           BRAIN_UA: ${{ secrets.BRAIN_UA }}
         # exit code 2 or 3 still writes the error into status.json, so the page shows it; save that too
-        run: python3 crawler/brain_update.py --dir . || echo "::warning::refresh failed, see data/status.json"
+        run: python3 crawler/brain_update.py --dir . --schedule "5 5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21 1-5" || echo "::warning::refresh failed, see data/status.json"
       - name: Save
         run: |
           git config user.name "github-actions[bot]"

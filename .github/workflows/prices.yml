@@ -2,9 +2,9 @@ name: prices
 
 on:
   schedule:
-    # every 30 minutes on weekdays while the New York market is open, plus once just after the close
-    - cron: "15,45 13-20 * * 1-5"
-    - cron: "15 21 * * 1-5"
+    # every 10 minutes on weekdays from 7:30 AM to 4 PM Central (covers the session in summer and winter).
+    # GitHub Pages rebuilds at most about 10 times an hour, so prices (6) and filings (3) share that budget.
+    - cron: "*/10 13-21 * * 1-5"
   workflow_dispatch:
 
 permissions:

@@ -6,8 +6,8 @@ served by GitHub Pages, and GitHub Actions keep its data current with no other s
 
 | File | Updated by | When |
 |---|---|---|
-| `data/filings.json`, `data/status.json` | `sec-filings` workflow (`crawler/brain_update.py`, SEC EDGAR) | 5 times each weekday |
-| `data/prices.json` | `prices` workflow (`crawler/prices.py`, Yahoo Finance) | every 30 min while the market is open |
+| `data/filings.json`, `data/status.json` | `sec-filings` workflow (`crawler/brain_update.py`, SEC EDGAR) | every 20 min on weekdays, 5 AM-6 PM CT, then hourly to 9 PM |
+| `data/prices.json` | `prices` workflow (`crawler/prices.py`, Yahoo Finance) | every 10 min while the market is open |
 | `data/bot.json` | the spacex-paper-bot repo's daily, weekly and trade-now runs | after each run |
 | `data/companies.json` | by hand | when the index changes |
 

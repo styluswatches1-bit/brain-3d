@@ -901,7 +901,7 @@ function feedText(){
   if (ST.mode === 'cloud'){
     const age = (Date.now() - Date.parse(ST.updated || '')) / 1000, nx = Date.parse(ST.next || '');
     if (!(age < (ST.expect_seconds || 129600))) return `FEED STALE · LAST SEC UPDATE ${ago(age)} · ${n} COS · ${m} FILINGS`;
-    return `SEC FEED · UPDATED ${ago(age)}${nx > Date.now() ? ' · NEXT ' + whenNY(nx) : ''} · ${n} COS · ${m} FILINGS`;
+    return `SEC FEED · UPDATED ${ago(age)} · ${n} COS · ${m} FILINGS`;
   }
   if (ST.sweep) return `SWEEPING SEC FILINGS ${ST.sweep.done}/${ST.sweep.total} · ${n} COS`;
   const age = (Date.now() - Date.parse(ST.last_poll || ST.updated || '')) / 1000;
@@ -918,14 +918,14 @@ function tick(){
 
 async function poll(){
   getJSON('bot.json').then(setBot);
+  getJSON('prices.json').then(setPrices);
   const st = await getJSON('status.json');
   if (!st) return;
   setStatus(st);
   if (!shown.length) renderList();
   if (st.mode === 'sample' || st.updated === lastStatusStamp) return;
   lastStatusStamp = st.updated;
-  const [fi, px] = await Promise.all([getJSON('filings.json'), getJSON('prices.json')]);
-  setPrices(px);
+  const fi = await getJSON('filings.json');
   if (!fi) return;
   const known = new Set(FIL.map(f => f.id));
   setFilings(fi);
