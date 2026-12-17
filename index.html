@@ -108,6 +108,7 @@ main{position:relative;flex:1;overflow:hidden}
 #panel td.r{text-align:right;white-space:nowrap}
 #panel .warn{color:var(--red);font-weight:700}
 #panel .rv{margin:0 0 6px;color:#cfc9b6}
+#panel .botlink{background:none;border:1px solid var(--amb);color:var(--amb);font:inherit;font-weight:700;padding:5px 10px;cursor:pointer}
 #ctag{position:absolute;z-index:1;left:0;top:0;padding:1px 10px;border:1px solid var(--amb);background:rgba(3,4,7,.8);color:var(--amb);font-weight:800;pointer-events:none}
 #reads,#ctag{transition:opacity .3s}
 #stage.focus #reads,#stage.focus #ctag{opacity:0;visibility:hidden}
@@ -388,6 +389,13 @@ function chip(t){
   return `<button type="button" data-t="${esc(t)}">${esc(t)}${q ? `<small class="${q[1] >= 0 ? 'up' : 'dn'}">${q[1] >= 0 ? '+' : ''}${q[1].toFixed(1)}%</small>` : ''}</button>`;
 }
 
+function listingInfo(c, q){
+  const x = c.x, d = new Date(x.ipo + 'T12:00:00Z');
+  const vs = q && x.ipo_px ? 100 * (q[0] / x.ipo_px - 1) : null;
+  return `<p class="rv">Listed on ${esc(x.ex)} ${esc(d.toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC'}))} at $${esc(x.ipo_px)} a share${vs !== null ? ` · <span class="${vs >= 0 ? 'up' : 'dn'}">${vs >= 0 ? '+' : ''}${vs.toFixed(1)}%</span> since the IPO` : ''}. HQ ${esc(c.hq)}.</p>
+    ${c.t === 'SPCX' && BOT ? '<p class="rv"><button type="button" class="botlink">Open the SPCX paper bot →</button></p>' : ''}`;
+}
+
 function openPanel(c, f){
   sel = c; selFiling = f || FIL.find(x => x.t === c.t) || null; botOpen = false;
   const s = SK[c.s], mine = FIL.filter(x => x.t === c.t).slice(0, 8), q = pricesLive() && PX[c.t], g = selFiling;
@@ -397,6 +405,7 @@ function openPanel(c, f){
     <h3><b>${esc(c.t)}</b>${esc(c.n)}</h3>
     <p class="sec" style="--c:${esc(s.c)}">${esc(s.k)} · ${esc(s.n)} · ${esc(c.sub)}</p>
     ${q ? `<p class="px">$${q[0].toFixed(2)} <span class="${q[1] >= 0 ? 'up' : 'dn'}">${q[1] >= 0 ? '+' : ''}${q[1].toFixed(2)}%</span> <span class="meta">today</span></p>` : ''}
+    ${c.x ? listingInfo(c, q) : ''}
     ${g ? `<div class="card">
       <h4><span class="f">${esc(g.f)}</span>${esc(g.label || '')}</h4>
       <p class="meta">Accepted ${esc(mdhm(g))} CT${g.per ? ' · period ' + esc(g.per) : ''}</p>
@@ -459,6 +468,7 @@ function openBot(keep){
     ${wk ? `<h5>WEEKLY GRADE · ${esc(wk.week)}</h5><p class="px">${esc(wk.grade)}</p><p class="rv">${esc(wk.grade_reason)}</p>${wk.note ? `<p class="rv">${esc(wk.note)}</p>` : ''}` : ''}
     ${d.trades && d.trades.length ? `<h5>TRADES</h5><table>${d.trades.map(t => `<tr><td class="d">${esc(tradeFmt.format(Date.parse(t.time)))} CT</td><td class="${t.side === 'buy' ? 'up' : 'dn'}">${esc(t.side.toUpperCase())}</td><td class="r">${esc(t.qty)} @ ${esc(money(t.price))}</td></tr>`).join('')}</table>` : ''}
     ${d.practice && d.practice.length ? `<h5>PRACTICE ACCOUNTS ($10 EACH)</h5><table>${d.practice.map(p => `<tr><td class="t">${esc(p.rule)}${(d.paused || []).includes(p.rule) ? ' <span class="warn">paused</span>' : ''}</td><td class="r">${esc(money(p.value))}</td><td class="r ${p.return_pct >= 0 ? 'up' : 'dn'}">${esc(sgn(p.return_pct, 1))}</td></tr>`).join('')}</table>` : ''}
+    ${BYT.get('SPCX') ? '<div class="chips"><button type="button" data-t="SPCX">SPCX stock &amp; filings</button></div>' : ''}
     <p class="note">Updated ${esc(ago(age).toLowerCase())}, after each weekday's close. <a href="${esc(d.repo)}" target="_blank" rel="noopener">The bot on GitHub ↗</a></p>`;
   $('#panel').hidden = false; panelOpen = true; botOpen = true; stage.classList.toggle('focus', vert);
   if (!keep){ flash.set('__BOT__', performance.now()); renderList(); }
@@ -834,6 +844,7 @@ $('#readList').addEventListener('click', e => {
 });
 $('#panel').addEventListener('click', e => {
   if (e.target.closest('.x')){ closePanel(); return; }
+  if (e.target.closest('.botlink')){ openBot(); return; }
   const b = e.target.closest('button[data-t]'); if (b){ const c = BYT.get(b.dataset.t); if (c) focusCompany(c); return; }
   const r = e.target.closest('button[data-id]'); if (r){ const f = FIL.find(x => x.id === r.dataset.id); if (f) openPanel(BYT.get(f.t), f); }
 });
