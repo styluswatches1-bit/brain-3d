@@ -1,11 +1,11 @@
 {
- "updated": "2026-12-17T05:13:34Z",
+ "updated": "2026-12-17T22:03:01Z",
  "ticker": "SPCX",
  "name": "SpaceX",
  "paper_only": true,
- "day": "2026-12-16",
- "close": 147.21,
- "change_pct": -1.37,
+ "day": "2026-12-17",
+ "close": 152.41,
+ "change_pct": 3.53,
  "start_cash": 10.0,
  "trading_enabled": true,
  "paused": [],
@@ -13,14 +13,14 @@
  "account": {
   "rule": "auto-pick",
   "about": "Every 20 trading days, switch to whichever rule above has made the most so far",
-  "value": 9.88,
-  "return_pct": -1.17,
+  "value": 10.23,
+  "return_pct": 2.32,
   "holding": true,
   "shares": 0.067069,
   "cash": 0.01,
   "action": "no change",
   "started": "2026-12-16",
-  "why": "It is following buy_hold, picked on 2026-11-19.",
+  "why": "It is following buy_hold, picked on next open.",
   "broker": "Alpaca paper"
  },
  "trades": [
@@ -35,34 +35,36 @@
   {
    "date": "2026-12-16",
    "value": 9.88
+  },
+  {
+   "date": "2026-12-17",
+   "value": 10.23
   }
  ],
  "practice": [
   {
    "rule": "hold",
    "about": "Buy on day one and hold",
-   "value": 10.0,
-   "return_pct": 0.0,
-   "holding": false,
-   "shares": 0.0,
-   "cash": 10.0,
-   "action": "BUY at next open",
+   "value": 10.24,
+   "return_pct": 2.39,
+   "holding": true,
+   "shares": 0.067181,
+   "cash": 0.0,
+   "action": "no change",
    "started": "2026-12-16",
-   "why": "Always holds SPCX.",
-   "waiting": "buy"
+   "why": "Always holds SPCX."
   },
   {
    "rule": "auto-pick",
    "about": "Every 20 trading days, switch to whichever rule above has made the most so far",
-   "value": 10.0,
-   "return_pct": 0.0,
-   "holding": false,
-   "shares": 0.0,
-   "cash": 10.0,
-   "action": "BUY at next open",
+   "value": 10.24,
+   "return_pct": 2.39,
+   "holding": true,
+   "shares": 0.067181,
+   "cash": 0.0,
+   "action": "no change",
    "started": "2026-12-16",
-   "why": "It is following buy_hold, picked on 2026-11-19.",
-   "waiting": "buy"
+   "why": "It is following buy_hold, picked on next open."
   },
   {
    "rule": "rsi-dip",
@@ -74,26 +76,25 @@
    "cash": 10.0,
    "action": "no change",
    "started": "2026-12-16",
-   "why": "RSI(2) is 56. It buys below 25 and sells above 90."
+   "why": "RSI(2) is 86. It buys below 25 and sells above 90."
   },
   {
    "rule": "trend-10-30",
    "about": "Hold while the 10-day average price is above the 30-day average",
-   "value": 10.0,
-   "return_pct": 0.0,
-   "holding": false,
-   "shares": 0.0,
-   "cash": 10.0,
-   "action": "BUY at next open",
+   "value": 10.24,
+   "return_pct": 2.39,
+   "holding": true,
+   "shares": 0.067181,
+   "cash": 0.0,
+   "action": "no change",
    "started": "2026-12-16",
-   "why": "The 10-day average ($139.94) is above the 30-day average ($137.38).",
-   "waiting": "buy"
+   "why": "The 10-day average ($141.31) is above the 30-day average ($137.93)."
   }
  ],
  "daily": {
-  "date": "2026-12-16",
-  "headline": "SPCX fell 1.4% to $147.21.",
-  "what_happened": "hold, auto-pick, trend-10-30 will buy at the next open.",
+  "date": "2026-12-17",
+  "headline": "SPCX rose 3.5% to $152.41.",
+  "what_happened": "No rule changed its mind, so there are no orders for tomorrow.",
   "watch": "Nothing unusual.",
   "concerns": [],
   "by": "rule-based"
