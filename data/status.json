@@ -1,0 +1,15 @@
+{
+ "mode": "cloud",
+ "brand": "WB CAPITAL",
+ "badge": "WB",
+ "updated": "2026-12-17T13:38:49Z",
+ "last_poll": "2026-12-17T13:38:49Z",
+ "next": "2026-12-17T17:37:00Z",
+ "expect_seconds": 25090,
+ "companies": 501,
+ "filings": 1720,
+ "new": 9,
+ "days": 60,
+ "source": "SEC EDGAR",
+ "state": "ok"
+}

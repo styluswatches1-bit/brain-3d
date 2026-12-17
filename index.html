@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Brain 3D | WB Capital</title>
+<meta name="claude:search" content="A 3D map of S&amp;P 500 companies grouped into glowing sector clusters in a starfield, with SEC filings (8-K, 10-Q, 10-K), refreshed from EDGAR several times each weekday, flowing from a filings list through a crawler node into the companies that filed them. Drag to turn, scroll to zoom, search a ticker, click a dot or filing for details, or replay the latest reads. Styled like a dark trading terminal with amber type and neon sector colors; also called a filings brain or SEC crawler visualizer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&amp;display=swap">
+<style>
+:root{color-scheme:dark;--bg:#030407;--amb:#ffc21a;--tk:#ffb51f;--grn:#3fe86c;--red:#ff5d5d;--ink:#ece7da;--dim:#9a9483;--edge:#5c4810}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 13px/1.4 "JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow:hidden;display:flex;flex-direction:column;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+a{color:var(--amb)}
+:focus-visible{outline:2px solid var(--amb);outline-offset:1px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;align-items:center;gap:16px;height:40px;padding:0 14px;background:#07080c;border-bottom:1px solid var(--amb);flex:none;font-weight:700;white-space:nowrap}
+.badge{background:var(--amb);color:#120d00;padding:1px 8px;font-weight:800}
+.top nav{display:flex;gap:16px;color:var(--dim)}
+.top nav .on{color:var(--amb);font-weight:800}
+.grow{flex:1}
+#clock{color:var(--amb);font-variant-numeric:tabular-nums}
+#pxState{font-style:normal;color:var(--dim);font-weight:800}
+#pxState.live{color:var(--grn)}
+#botChip{height:28px;padding:0 9px;background:#0b0c12;border:1px solid var(--amb);color:var(--amb);font-weight:800;cursor:pointer;white-space:nowrap}
+#botChip:hover{background:rgba(255,194,26,.14)}
+#botChip i{font-style:normal;margin-left:6px}
+@media (max-width:720px){.top nav,#brand{display:none}.top{gap:10px}#clock{display:none}#botChip{padding:0 6px}}
+</style>
+<header class="top">
+  <b class="badge" id="badge">WB</b>
+  <span id="brand">WB CAPITAL</span>
+  <nav><span>DESK</span><span class="on">BRAIN</span></nav>
+  <span class="grow"></span>
+  <button id="botChip" type="button" hidden title="Open the SpaceX paper-trading bot">SPCX BOT<i id="botVal"></i></button>
+  <span id="clock">--:--:-- CT</span>
+  <span>PRICES <i id="pxState">OFF</i></span>
+</header>
+
+<style>
+.tools{display:flex;align-items:center;gap:10px;padding:7px 14px;background:#05060a;border-bottom:1px solid #2c230a;flex:none}
+.cmd{color:var(--amb);font-weight:800;white-space:nowrap}
+.tools select,.tools input,.tools button{height:34px;background:#0b0c12;border:1px solid var(--edge);padding:0 10px;font-weight:700}
+.tools button{cursor:pointer;color:var(--ink)}
+.tools button:hover,.tools select:hover{border-color:var(--amb)}
+#replay{color:var(--amb);border-color:var(--amb)}
+.search{position:relative;flex:1 1 240px;max-width:440px}
+.search input{width:100%;color:var(--ink)}
+.search input::placeholder{color:#7d7867}
+#hits{position:absolute;z-index:30;left:0;right:0;top:36px;margin:0;padding:0;list-style:none;background:#08090e;border:1px solid var(--amb)}
+#hits button{display:block;width:100%;height:auto;padding:7px 10px;text-align:left;background:none;border:0;font-weight:500}
+#hits button b{color:var(--tk);margin-right:8px}
+#hits .on,#hits button:hover{background:rgba(255,194,26,.16)}
+#hits .none{padding:8px 10px;color:var(--dim)}
+.seg{display:flex}
+.seg button{color:var(--dim)}
+.seg button+button{border-left:0}
+.seg .on{color:#120d00;background:var(--amb);border-color:var(--amb)}
+@media (max-width:720px){.cmd{display:none}.tools{gap:6px;padding:6px 8px;font-size:12px}.tools input{font-size:16px}.tools button{padding:0 7px}#sector{width:62px;padding:0 2px}.search{flex-basis:90px}}
+</style>
+<div class="tools">
+  <span class="cmd">BRAIN &lt;GO&gt;</span>
+  <select id="sector" aria-label="Show one sector"><option value="">ALL COMPANIES</option></select>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search a company: ticker or name" autocomplete="off" spellcheck="false" aria-label="Search a company">
+    <ul id="hits" hidden></ul>
+  </div>
+  <button id="replay" type="button">REPLAY</button>
+  <div class="seg" role="group" aria-label="Color dots by">
+    <button type="button" data-mode="sector" class="on">SECTOR</button><button type="button" data-mode="move" title="Color by today's price move">MOVE</button>
+  </div>
+</div>
+
+<style>
+main{position:relative;flex:1;overflow:hidden}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#cv.drag{cursor:grabbing}
+#cv.over{cursor:pointer}
+#reads{position:absolute;z-index:2;left:0;top:0;bottom:0;width:214px;padding:14px 0 8px 14px;pointer-events:none}
+#reads h2{margin:0;padding:0 0 0 9px;border-left:2px solid var(--amb);color:var(--amb);font-size:13px;font-weight:800}
+#readsNote{margin:0;padding:0 0 6px 9px;border-left:2px solid var(--amb);color:var(--dim);font-size:12px}
+#readList{margin:0;padding:2px 0 0 7px;list-style:none;border-left:2px solid var(--amb)}
+#readList button{pointer-events:auto;display:grid;grid-template-columns:46px 56px auto;align-items:center;width:100%;height:21px;padding:0 4px;background:none;border:0;text-align:left;font-weight:700;cursor:pointer;color:var(--ink)}
+#readList button:hover,#readList button.hot{background:rgba(255,194,26,.17)}
+#readList button.sel{box-shadow:inset 2px 0 0 var(--amb)}
+.d{color:#bfb9a6}.t{color:var(--tk)}.f{color:var(--grn)}
+#readsEmpty{margin:8px 0 0 9px;color:var(--dim);max-width:190px}
+#labels{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+.sl,.pop{position:absolute;left:0;top:0;display:flex;align-items:center;gap:6px;white-space:nowrap;font-weight:800;font-size:12px;will-change:transform}
+.sl{padding:1px 7px 1px 2px;border:1px solid var(--c);background:rgba(3,4,7,.7);color:var(--c)}
+.sl b{border:1px solid var(--c);padding:0 4px}
+.pop{padding:1px 8px 1px 1px;border:1px solid var(--amb);background:rgba(12,9,1,.86);color:var(--ink);font-weight:700}
+.pop b{background:var(--amb);color:#120d00;padding:0 5px;font-weight:800}
+.botl{position:absolute;left:0;top:0;display:flex;align-items:center;gap:6px;white-space:nowrap;font-weight:800;font-size:12px;padding:1px 8px 1px 2px;border:1px solid #fff1c2;background:rgba(12,9,1,.86);color:#fff1c2;will-change:transform;pointer-events:none}
+.botl b{background:#fff1c2;color:#120d00;padding:0 5px}
+#panel .spark{display:block;width:100%;height:46px;margin:0 0 10px}
+#panel table{width:100%;border-collapse:collapse;margin:0 0 6px}
+#panel td{padding:2px 4px 2px 0;vertical-align:top}
+#panel td.r{text-align:right;white-space:nowrap}
+#panel .warn{color:var(--red);font-weight:700}
+#panel .rv{margin:0 0 6px;color:#cfc9b6}
+#ctag{position:absolute;z-index:1;left:0;top:0;padding:1px 10px;border:1px solid var(--amb);background:rgba(3,4,7,.8);color:var(--amb);font-weight:800;pointer-events:none}
+#reads,#ctag{transition:opacity .3s}
+#stage.focus #reads,#stage.focus #ctag{opacity:0;visibility:hidden}
+.hint{position:absolute;z-index:1;right:14px;top:9px;margin:0;color:#b5af9c;font-size:13px;pointer-events:none}
+#tip{position:absolute;z-index:3;left:0;top:0;padding:2px 8px;background:#0a0b10;border:1px solid var(--amb);font-weight:700;pointer-events:none;white-space:nowrap}
+#tip b{color:var(--tk);margin-right:6px}
+@media (max-width:720px){
+  #reads{width:112px;padding:10px 0 6px 6px}
+  #readList button{grid-template-columns:50px auto;font-size:12px;height:19px}
+  #readList .d{display:none}
+  #readsNote,#readsEmpty{font-size:12px}
+  .sl span{display:none}
+  .hint{display:none}
+}
+@media (max-width:720px) and (orientation:portrait){
+  #reads{right:0;bottom:auto;width:auto;padding:8px 10px 0}
+  #reads h2,#readsNote{display:inline;border:0;padding:0}
+  #readsNote{margin-left:8px}
+  #readList{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;border:0;padding:7px 0 0}
+  #readList button{grid-template-columns:auto auto;justify-content:start;gap:7px;height:24px;padding:0 7px;border:1px solid #33280b;background:rgba(3,4,7,.6)}
+}
+</style>
+<main id="stage">
+  <canvas id="cv" aria-label="3D map of S&amp;P 500 companies by sector. Drag to turn, scroll or pinch to zoom, click a dot for details."></canvas>
+  <div id="labels"></div>
+  <div id="ctag">CRAWLER</div>
+  <p class="hint">DRAG TO TURN · SCROLL TO ZOOM · CLICK A DOT OR A FILING FOR ITS DETAILS</p>
+  <aside id="reads" aria-label="Latest filings read">
+    <h2>FILINGS READ</h2>
+    <p id="readsNote" hidden></p>
+    <ol id="readList"></ol>
+    <p id="readsEmpty" hidden></p>
+  </aside>
+  <div id="tip" hidden></div>
+  <section id="panel" hidden aria-live="polite"></section>
+</main>
+
+<style>
+#panel{position:absolute;z-index:20;right:12px;top:12px;width:min(380px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;background:#05060a;border:1px solid var(--amb);padding:14px 16px 16px;font-size:13px}
+#panel .x{position:absolute;right:6px;top:6px;width:36px;height:36px;background:none;border:0;color:var(--amb);font-size:22px;cursor:pointer}
+#panel h3{margin:0 40px 2px 0;font-size:17px;line-height:1.25}
+#panel h3 b{background:var(--amb);color:#120d00;padding:0 6px;margin-right:8px}
+#panel .sec{margin:0 0 10px;color:var(--c);font-weight:700}
+#panel .px{margin:0 0 12px;font-size:15px;font-weight:800}
+.up{color:var(--grn)}.dn{color:var(--red)}
+#panel .card{border-left:2px solid var(--amb);padding:4px 0 4px 10px;margin:0 0 12px}
+#panel .card h4{margin:0 0 3px;font-size:14px}
+#panel .card h4 .f{margin-right:6px}
+#panel .meta{margin:0 0 6px;color:var(--dim)}
+#panel .head{margin:0 0 8px;color:var(--ink);font-weight:500}
+#panel .items{margin:0 0 8px;color:#cfc9b6}
+#panel h5{margin:14px 0 6px;color:var(--amb);font-size:12px}
+#panel ol{list-style:none;margin:0;padding:0}
+#panel ol button{display:grid;grid-template-columns:52px 48px 1fr;gap:6px;width:100%;padding:3px 0;background:none;border:0;text-align:left;cursor:pointer;color:var(--ink);font-weight:500}
+#panel ol button:hover{color:var(--amb)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:32px;padding:2px 9px;background:#0b0c12;border:1px solid var(--edge);cursor:pointer;color:var(--ink);font-weight:700}
+.chips button:hover{border-color:var(--amb)}
+.chips small{margin-left:6px;font-weight:700}
+#panel .note{margin:10px 0 0;color:var(--dim);font-size:12px}
+@media (max-width:720px){#panel{left:0;right:0;top:auto;bottom:0;width:auto;max-height:50%;border-width:1px 0 0}}
+</style>
+
+<style>
+footer{flex:none;height:136px;display:flex;flex-direction:column;background:#040508}
+.logbar{display:flex;align-items:center;justify-content:space-between;gap:12px;height:24px;padding:0 14px;background:var(--amb);color:#140f00;font-weight:800;white-space:nowrap}
+#feedText{flex:1;text-align:right;overflow:hidden;text-overflow:ellipsis}
+#log{flex:1;margin:0;padding:6px 14px 4px;list-style:none;overflow:hidden;font-weight:700}
+#log li{height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+#log li:hover{background:rgba(255,194,26,.1)}
+#log li.new{animation:type 1s steps(48,end)}
+#log .n,#log .l{color:var(--ink)}
+#log .c{color:var(--dim)}
+@keyframes type{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@media (max-width:720px){footer{height:104px}.logbar{padding:0 8px;font-size:12px}.logbar>span:first-child{display:none}#log{padding:4px 8px;font-size:12px}#log .n{display:none}#log li{height:18px}}
+</style>
+<footer>
+  <div class="logbar"><span>CRAWLER LOG</span><span id="feedText">LOADING…</span></div>
+  <ol id="log" aria-live="off"></ol>
+</footer>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const stage = $('#stage'), cv = $('#cv'), ctx = cv.getContext('2d');
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const LIST_MAX = 18;
+const ITEMS = {'1.01':'Material agreement','1.02':'Agreement terminated','1.03':'Bankruptcy or receivership','1.05':'Cybersecurity incident','2.01':'Acquisition or disposition','2.02':'Results of operations','2.03':'New debt obligation','2.04':'Debt obligation triggered','2.05':'Exit or restructuring costs','2.06':'Material impairment','3.01':'Delisting notice','3.02':'Unregistered share sale','3.03':'Change to shareholder rights','4.01':'Auditor change','4.02':'Non-reliance on past financials','5.01':'Change in control','5.02':'Leadership change','5.03':'Bylaws or fiscal year change','5.05':'Code of ethics change','5.07':'Shareholder vote results','5.08':'Director nominations','7.01':'Reg FD disclosure','8.01':'Other events','9.01':'Financial statements and exhibits'};
+
+let W = 0, H = 0, DPR = 1, FF = 600, BX = 0, BY = 0, CX = 0, CY = 0, phone = false, vert = false, leftEdge = 0;
+const PORTRAIT = matchMedia('(max-width:720px) and (orientation:portrait)');
+let SECT = [], SK = {}, COS = [], N = 0;
+const BYT = new Map();
+let FIL = [], PX = {}, ST = {}, pxUpdated = 0, lastStatusStamp = '';
+let shown = [], rowPt = [];
+let PXs, PYs, PSs, PZs, stars, nebula;
+const view = {yaw: -0.55, pitch: 0.2, dist: 900, vy: 0, vp: 0, goal: null};
+let sel = null, selFiling = null, colorMode = 'sector', secFilter = '', lastTouch = -1e9;
+const flash = new Map(), glow = new Map(), pops = new Map();
+const packets = [];
+let pulseAt = -1e9, shiftX = 0, shiftY = 0, zoomK = 1, flowA = 1, panelOpen = false, listBottom = 0;
+const replay = {on: false, timer: 0, total: 0};
+const sprites = {};
+let BOT = null, botOpen = false, botEl = null;
+const botS = {p: [0, 320, 0], x: -999, y: -999, s: 1, z: 0};
+
+/* ---------- small math ---------- */
+function rng(a){ return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function hash(s){ let h = 2166136261; for (let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function gauss(r){ let u = 0, v = 0; while (!u) u = r(); while (!v) v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+function hexRgb(h){ const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255].join(','); }
+function ease(u){ return u < .5 ? 2 * u * u : 1 - ((-2 * u + 2) ** 2) / 2; }
+function bez(b, u){ const v = 1 - u, a = v*v*v, c = 3*v*v*u, d = 3*v*u*u, e = u*u*u; return [a*b[0]+c*b[2]+d*b[4]+e*b[6], a*b[1]+c*b[3]+d*b[5]+e*b[7]]; }
+function leftCurve(p){
+  if (vert){ const dy = CY - p[1]; return [p[0], p[1], p[0], p[1] + dy * .55, CX, CY - dy * .35, CX, CY]; }
+  const dx = CX - p[0]; return [p[0], p[1], p[0] + dx * .52, p[1], CX - dx * .32, CY, CX, CY];
+}
+function rightCurve(x, y){
+  if (vert){ const dy = y - CY; return [CX, CY, CX, CY + dy * .45, x, y - dy * .35, x, y]; }
+  const dx = x - CX; return [CX, CY, CX + dx * .45, CY, x - dx * .35, y, x, y];
+}
+function angleTo(a, b){ let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; }
+
+/* ---------- formatting ---------- */
+// The feed's acceptance times are UTC; show them in Central time.
+const ctParts = new Intl.DateTimeFormat('en-CA', {timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
+const accCT = f => { const a = f.acc || ''; if (a.length < 16) return ''; const t = Date.parse(a.slice(0, 19) + 'Z'); if (!isFinite(t)) return ''; const g = k => (ctParts.formatToParts(t).find(x => x.type === k) || {}).value; return `${g('year')}-${g('month')}-${g('day')}T${g('hour')}:${g('minute')}`; };
+const md = f => (accCT(f) || f.fd || '').slice(5, 10);
+const mdhm = f => { const a = accCT(f); return a ? a.slice(5, 10) + ' ' + a.slice(11, 16) : md(f); };
+function ago(sec){ if (!isFinite(sec)) return 'NEVER'; if (sec < 90) return Math.max(0, Math.round(sec)) + 'S AGO'; if (sec < 5400) return Math.round(sec / 60) + ' MIN AGO'; if (sec < 172800) return Math.round(sec / 3600) + 'H AGO'; return Math.round(sec / 86400) + ' DAYS AGO'; }
+const nyFmt = new Intl.DateTimeFormat('en-US', {timeZone: 'America/Chicago', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'});
+
+/* ---------- sprites ---------- */
+function makeSprite(rgb, size){
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const g = c.getContext('2d'), h = size / 2, gr = g.createRadialGradient(h, h, 0, h, h, h);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.1, `rgba(${rgb},1)`); gr.addColorStop(.3, `rgba(${rgb},.42)`);
+  gr.addColorStop(.6, `rgba(${rgb},.1)`); gr.addColorStop(1, `rgba(${rgb},0)`);
+  g.fillStyle = gr; g.fillRect(0, 0, size, size); return c;
+}
+function makeSun(){
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d'), gr = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.08, 'rgba(255,246,205,1)'); gr.addColorStop(.22, 'rgba(255,205,80,.75)');
+  gr.addColorStop(.45, 'rgba(255,150,20,.22)'); gr.addColorStop(1, 'rgba(255,120,0,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 256, 256); return c;
+}
+const MOVE_BUCKETS = [[-3, '255,70,85'], [-1, '255,110,110'], [-.25, '255,170,150'], [.25, '150,150,160'], [1, '150,240,170'], [3, '80,240,120'], [1e9, '40,255,100']];
+function moveSprite(ch){ for (let i = 0; i < MOVE_BUCKETS.length; i++) if (ch < MOVE_BUCKETS[i][0]) return sprites['m' + i]; return sprites['m6']; }
+
+/* ---------- data ---------- */
+async function getJSON(name){
+  for (const url of ['data/' + name + '?t=' + Date.now(), 'data/' + name]){
+    try { const r = await fetch(url, {cache: 'no-store'}); if (r.ok) return await r.json(); } catch (e) {}
+  }
+  return null;
+}
+
+function setCompanies(d){
+  SECT = d.sectors; SECT.forEach((s, i) => { s.i = i; SK[s.k] = s; s.rgb = hexRgb(s.c); s.edges = []; sprites[s.k] = makeSprite(s.rgb, 64); });
+  MOVE_BUCKETS.forEach((b, i) => sprites['m' + i] = makeSprite(b[1], 64));
+  sprites.hot = makeSprite('255,214,90', 64); sprites.bot = makeSprite('255,241,194', 64); sprites.sun = makeSun();
+  COS = d.companies.filter(c => SK[c.s]); N = COS.length;
+  COS.forEach((c, i) => { c.i = i; BYT.set(c.t, c); });
+  const seen = new Set();
+  COS.forEach(c => c.cp.forEach(t => {
+    const p = BYT.get(t); if (!p) return;
+    const a = Math.min(c.i, p.i), b = Math.max(c.i, p.i), k = a * 4096 + b;
+    if (!seen.has(k)){ seen.add(k); SK[c.s].edges.push(a, b); }
+  }));
+  PXs = new Float32Array(N); PYs = new Float32Array(N); PSs = new Float32Array(N); PZs = new Float32Array(N);
+  $('#sector').innerHTML = `<option value="">ALL ${N} COMPANIES</option>` + SECT.map(s => `<option value="${esc(s.k)}">${esc(s.k)} · ${esc(s.n)} (${s.count})</option>`).join('');
+  $('#labels').innerHTML = SECT.map(s => `<div class="sl" style="--c:${esc(s.c)}"><b>${esc(s.k)}</b><span>${esc(s.n.toUpperCase())}</span></div>`).join('');
+  [...$('#labels').children].forEach((el, i) => SECT[i].el = el);
+}
+
+function layout(){
+  const n = SECT.length;
+  SECT.forEach((s, i) => {
+    const a = i * 2.39996 + .5;
+    s.p = [Math.cos(a) * 160, 240 - i * (480 / (n - 1)), Math.sin(a) * 160];
+    s.R = 26 + 6.5 * Math.sqrt(s.count || 1);
+  });
+  const groups = new Map();
+  COS.forEach(c => { const k = c.s + '|' + c.sub; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(c); });
+  const bySec = {};
+  for (const [k, list] of groups){ const s = k.split('|')[0]; (bySec[s] = bySec[s] || []).push(list); }
+  for (const s of SECT){
+    const gs = (bySec[s.k] || []).sort((a, b) => b.length - a.length || (a[0].sub < b[0].sub ? -1 : 1)), m = gs.length;
+    gs.forEach((g, j) => {
+      const yy = m > 1 ? 1 - 2 * (j + .5) / m : 0, rr = Math.sqrt(1 - yy * yy), th = j * 2.39996, off = m > 1 ? s.R * .58 : 0;
+      const cx = s.p[0] + Math.cos(th) * rr * off, cy = s.p[1] + yy * off * .75, cz = s.p[2] + Math.sin(th) * rr * off;
+      const sd = s.R * (.15 + .1 * Math.min(1, g.length / 8));
+      g.forEach(c => { const r = rng(hash(c.t)); c.p = [cx + gauss(r) * sd, cy + gauss(r) * sd, cz + gauss(r) * sd]; });
+    });
+  }
+  const ind = SK.INDU;
+  if (ind){
+    const d = Math.hypot(ind.p[0], ind.p[2]) || 1, out = ind.R + 75;
+    botS.p = [ind.p[0] + ind.p[0] / d * out, ind.p[1] + 45, ind.p[2] + ind.p[2] / d * out];
+  }
+  const NS = 4200, r = rng(7); stars = new Float32Array(NS * 5);
+  for (let i = 0; i < NS; i++){
+    const z = r() * 2 - 1, t = r() * Math.PI * 2, q = Math.sqrt(1 - z * z), b = r();
+    stars.set([q * Math.cos(t), z, q * Math.sin(t), .2 + b * b * .8, r() * 6.283], i * 5);
+  }
+}
+
+function setStatus(st){
+  ST = st || {};
+  if (ST.brand){ $('#brand').textContent = ST.brand; document.title = 'Brain 3D | ' + ST.brand; }
+  if (ST.badge) $('#badge').textContent = ST.badge;
+  const note = $('#readsNote');
+  if (ST.mode === 'sample'){ note.hidden = false; note.textContent = 'sample feed'; }
+  else if (ST.mode === 'cloud'){ note.hidden = false; note.textContent = 'from SEC EDGAR'; }
+  else note.hidden = true;
+}
+
+function setPrices(px){
+  if (!px || !px.q) return;
+  PX = px.q; pxUpdated = Date.parse(px.updated) || 0;
+}
+
+// Prices refresh every 30 minutes while the market is open; the last ones stay good until the next session.
+function pricesLive(){ return ST.mode !== 'sample' && pxUpdated && Date.now() - pxUpdated < 20 * 3600e3; }
+
+function setFilings(d){
+  FIL = (d && d.filings || []).filter(f => BYT.has(f.t)).sort((a, b) => (b.acc || b.fd || '') < (a.acc || a.fd || '') ? -1 : 1);
+  shown = FIL.slice(0, LIST_MAX);
+  if (vert) resize(); else renderList();
+}
+
+/* ---------- list, log, panel ---------- */
+function renderList(){
+  const rowsFit = vert ? 12 : Math.max(6, Math.floor((H - 70) / (phone ? 19 : 21)));
+  shown = FIL.slice(0, Math.min(LIST_MAX, rowsFit));
+  $('#readList').innerHTML = shown.map((f, k) => `<li><button type="button" data-k="${k}" class="${selFiling && selFiling.id === f.id ? 'sel' : ''}" title="${esc(f.t)} ${esc(f.f)} ${esc(f.label || '')}"><span class="d">${esc(md(f))}</span><span class="t">${esc(f.t)}</span><span class="f">${esc(f.f)}</span></button></li>`).join('');
+  const empty = $('#readsEmpty');
+  if (!shown.length){
+    empty.hidden = false;
+    empty.textContent = ST.sweep ? `Reading SEC filings… ${ST.sweep.done}/${ST.sweep.total} companies` : 'Waiting for the first filings from the crawler.';
+  } else empty.hidden = true;
+  measureRows();
+}
+
+function measureRows(){
+  const sr = stage.getBoundingClientRect();
+  rowPt = [...document.querySelectorAll('#readList button')].map(b => {
+    const r = b.getBoundingClientRect();
+    return vert ? [r.left - sr.left + r.width / 2, r.bottom - sr.top + 1] : [r.right - sr.left + 4, r.top - sr.top + r.height / 2];
+  });
+}
+
+function flashRow(k){
+  const b = document.querySelector(`#readList button[data-k="${k}"]`);
+  if (!b) return; b.classList.add('hot'); setTimeout(() => b.classList.remove('hot'), 1600);
+}
+
+function addLog(f){
+  const c = BYT.get(f.t); if (!c) return;
+  const li = document.createElement('li'); li.className = 'new';
+  li.innerHTML = `<span class="d">${esc(mdhm(f))}</span> <span class="t">${esc(f.t)}</span> <span class="n">${esc(c.n.toUpperCase())}</span> <span class="f">${esc(f.f)}</span> <span class="l">${esc(f.label || '')}</span> <span class="c">· ${c.cp.length} COMPS</span>`;
+  li.addEventListener('click', () => openPanel(c, f));
+  const log = $('#log'); log.prepend(li);
+  while (log.children.length > 30) log.lastChild.remove();
+}
+
+function edgarLink(c, f){
+  if (f && f.url && !f.sample) return f.url;
+  return 'https://www.sec.gov/edgar/browse/?CIK=' + c.cik;
+}
+
+function chip(t){
+  const c = BYT.get(t); if (!c) return '';
+  const q = pricesLive() && PX[t];
+  return `<button type="button" data-t="${esc(t)}">${esc(t)}${q ? `<small class="${q[1] >= 0 ? 'up' : 'dn'}">${q[1] >= 0 ? '+' : ''}${q[1].toFixed(1)}%</small>` : ''}</button>`;
+}
+
+function openPanel(c, f){
+  sel = c; selFiling = f || FIL.find(x => x.t === c.t) || null; botOpen = false;
+  const s = SK[c.s], mine = FIL.filter(x => x.t === c.t).slice(0, 8), q = pricesLive() && PX[c.t], g = selFiling;
+  const items = g && g.f.startsWith('8-K') ? (g.items || []).filter(i => i !== '9.01').map(i => `${esc(i)} ${esc(ITEMS[i] || '')}`).join(' · ') : '';
+  $('#panel').innerHTML = `
+    <button type="button" class="x" aria-label="Close">×</button>
+    <h3><b>${esc(c.t)}</b>${esc(c.n)}</h3>
+    <p class="sec" style="--c:${esc(s.c)}">${esc(s.k)} · ${esc(s.n)} · ${esc(c.sub)}</p>
+    ${q ? `<p class="px">$${q[0].toFixed(2)} <span class="${q[1] >= 0 ? 'up' : 'dn'}">${q[1] >= 0 ? '+' : ''}${q[1].toFixed(2)}%</span> <span class="meta">today</span></p>` : ''}
+    ${g ? `<div class="card">
+      <h4><span class="f">${esc(g.f)}</span>${esc(g.label || '')}</h4>
+      <p class="meta">Accepted ${esc(mdhm(g))} CT${g.per ? ' · period ' + esc(g.per) : ''}</p>
+      ${g.head ? `<p class="head">${esc(g.head)}</p>` : ''}
+      ${items ? `<p class="items">${items}</p>` : ''}
+      <a href="${esc(edgarLink(c, g))}" target="_blank" rel="noopener">${g.sample ? 'Their filings on EDGAR' : 'Open on EDGAR'} ↗</a>${g.doc && !g.sample ? ` · <a href="${esc(g.doc)}" target="_blank" rel="noopener">Read the document ↗</a>` : ''}
+    </div>` : `<p class="meta">No filings in the feed for ${esc(c.t)} yet. <a href="${esc(edgarLink(c))}" target="_blank" rel="noopener">EDGAR ↗</a></p>`}
+    ${mine.length > 1 ? `<h5>RECENT FILINGS</h5><ol>${mine.map(x => `<li><button type="button" data-id="${esc(x.id)}"><span class="d">${esc(md(x))}</span><span class="f">${esc(x.f)}</span><span>${esc(x.label || '')}</span></button></li>`).join('')}</ol>` : ''}
+    <h5>COMPS (${c.cp.length})</h5>
+    <div class="chips">${c.cp.map(chip).join('')}</div>
+    ${g && g.sample ? '<p class="note">Sample entry. Start the crawler for real filings.</p>' : ''}`;
+  $('#panel').hidden = false; panelOpen = true; stage.classList.toggle('focus', vert);
+  renderList();
+}
+
+function closePanel(){ $('#panel').hidden = true; panelOpen = false; botOpen = false; stage.classList.remove('focus'); sel = null; selFiling = null; renderList(); }
+
+/* ---------- SPCX paper-trading bot ---------- */
+const money = v => '$' + Number(v || 0).toFixed(2);
+const sgn = (v, d = 2) => (v >= 0 ? '+' : '') + Number(v).toFixed(d) + '%';
+const tradeFmt = new Intl.DateTimeFormat('en-US', {timeZone: 'America/Chicago', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
+function setBot(d){
+  if (!d || !d.ticker) return;
+  BOT = d;
+  const a = d.account, chip = $('#botChip');
+  chip.hidden = false;
+  $('#botVal').textContent = a ? money(a.value) : money(d.close);
+  $('#botVal').className = a ? (a.return_pct >= 0 ? 'up' : 'dn') : '';
+  if (!botEl){
+    botEl = document.createElement('div'); botEl.className = 'botl';
+    $('#labels').appendChild(botEl);
+  }
+  botEl.innerHTML = `<b>SPCX</b>BOT${a ? ' · ' + esc(money(a.value)) : ''}`;
+  if (botOpen) openBot(true);
+}
+function spark(h){
+  if (!h || h.length < 2) return '';
+  const vs = h.map(x => x.value), lo = Math.min(...vs, BOT.start_cash), hi = Math.max(...vs, BOT.start_cash), span = hi - lo || 1;
+  const X = i => (i / (h.length - 1) * 300).toFixed(1), Y = v => (42 - (v - lo) / span * 38).toFixed(1);
+  const pts = vs.map((v, i) => X(i) + ',' + Y(v)).join(' '), up = vs[vs.length - 1] >= BOT.start_cash;
+  return `<svg class="spark" viewBox="0 0 300 46" preserveAspectRatio="none" aria-label="Account value over time"><line x1="0" x2="300" y1="${Y(BOT.start_cash)}" y2="${Y(BOT.start_cash)}" stroke="#5c4810" stroke-dasharray="3 3"/><polyline points="${pts}" fill="none" stroke="${up ? '#3fe86c' : '#ff5d5d'}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function openBot(keep){
+  if (!BOT) return;
+  const d = BOT, a = d.account, dr = d.daily, wk = d.weekly;
+  if (!keep){ sel = null; selFiling = null; aimAt(botS.p, 640); }
+  const age = (Date.now() - Date.parse(d.updated || '')) / 1000;
+  $('#panel').innerHTML = `
+    <button type="button" class="x" aria-label="Close">×</button>
+    <h3><b>SPCX</b>SpaceX paper bot</h3>
+    <p class="sec" style="--c:#fff1c2">PAPER MONEY ONLY · ${esc(a ? a.broker.toUpperCase() : 'PRACTICE ACCOUNTS')}</p>
+    ${a ? `<p class="px">${esc(money(a.value))} <span class="${a.return_pct >= 0 ? 'up' : 'dn'}">${esc(sgn(a.return_pct))}</span> <span class="meta">since the ${esc(money(d.start_cash))} start</span></p>${spark(d.history)}` : ''}
+    <div class="card">
+      <h4><span class="f">SPCX</span>${esc(money(d.close))} <span class="${d.change_pct >= 0 ? 'up' : 'dn'}">${esc(sgn(d.change_pct))}</span></h4>
+      <p class="meta">Close on ${esc(d.day)}${d.data_status && d.data_status !== 'ok' ? ` · <span class="warn">data check ${esc(String(d.data_status).toUpperCase())}</span>` : ''}${d.trading_enabled === false ? ' · <span class="warn">trading off</span>' : ''}</p>
+      ${a ? `<p class="head">${a.holding ? `Holds ${esc(a.shares)} shares` : 'In cash'} + ${esc(money(a.cash))} cash. Rule <b>${esc(a.rule)}</b>: ${esc(a.why || a.about)}</p>
+      <p class="items">Last decision: ${esc(a.action || 'none yet')}${a.waiting ? ' · order waiting: ' + esc(a.waiting) : ''}</p>` : ''}
+    </div>
+    ${dr ? `<h5>DAILY REVIEW · ${esc(dr.date)}</h5><p class="head">${esc(dr.headline)}</p>${dr.what_happened ? `<p class="rv">${esc(dr.what_happened)}</p>` : ''}<p class="rv">Watch: ${esc(dr.watch)}</p>${(dr.concerns || []).map(c => `<p class="rv warn">${esc(c)}</p>`).join('')}` : ''}
+    ${wk ? `<h5>WEEKLY GRADE · ${esc(wk.week)}</h5><p class="px">${esc(wk.grade)}</p><p class="rv">${esc(wk.grade_reason)}</p>${wk.note ? `<p class="rv">${esc(wk.note)}</p>` : ''}` : ''}
+    ${d.trades && d.trades.length ? `<h5>TRADES</h5><table>${d.trades.map(t => `<tr><td class="d">${esc(tradeFmt.format(Date.parse(t.time)))} CT</td><td class="${t.side === 'buy' ? 'up' : 'dn'}">${esc(t.side.toUpperCase())}</td><td class="r">${esc(t.qty)} @ ${esc(money(t.price))}</td></tr>`).join('')}</table>` : ''}
+    ${d.practice && d.practice.length ? `<h5>PRACTICE ACCOUNTS ($10 EACH)</h5><table>${d.practice.map(p => `<tr><td class="t">${esc(p.rule)}${(d.paused || []).includes(p.rule) ? ' <span class="warn">paused</span>' : ''}</td><td class="r">${esc(money(p.value))}</td><td class="r ${p.return_pct >= 0 ? 'up' : 'dn'}">${esc(sgn(p.return_pct, 1))}</td></tr>`).join('')}</table>` : ''}
+    <p class="note">Updated ${esc(ago(age).toLowerCase())}, after each weekday's close. <a href="${esc(d.repo)}" target="_blank" rel="noopener">The bot on GitHub ↗</a></p>`;
+  $('#panel').hidden = false; panelOpen = true; botOpen = true; stage.classList.toggle('focus', vert);
+  if (!keep){ flash.set('__BOT__', performance.now()); renderList(); }
+}
+function drawBot(t){
+  if (!BOT) return;
+  let R = (phone ? 9 : 11) * clamp(botS.s, .6, 1.5);
+  const f0 = flash.get('__BOT__');
+  if (f0 !== undefined){ const k = (t - f0) / 2400; if (k < 1) R *= 1 + 1.2 * (1 - k); else flash.delete('__BOT__'); }
+  if (botOpen) R *= 1.4;
+  const pulse = RM ? 0 : (t * .0006) % 1;
+  ctx.globalAlpha = .9; ctx.drawImage(sprites.bot, botS.x - R * 1.8, botS.y - R * 1.8, R * 3.6, R * 3.6);
+  ctx.strokeStyle = '#fff1c2'; ctx.lineWidth = 1.2;
+  ctx.globalAlpha = .9; ctx.beginPath(); ctx.arc(botS.x, botS.y, R * .9, 0, Math.PI * 2); ctx.stroke();
+  if (!RM){ ctx.globalAlpha = .7 * (1 - pulse); ctx.beginPath(); ctx.arc(botS.x, botS.y, R * (.9 + 1.6 * pulse), 0, Math.PI * 2); ctx.stroke(); }
+  const ind = SK.INDU;
+  if (ind){ ctx.globalAlpha = .35; ctx.setLineDash([4, 5]); ctx.beginPath(); ctx.moveTo(botS.x, botS.y); ctx.lineTo(ind.sx, ind.sy); ctx.stroke(); ctx.setLineDash([]); }
+  ctx.globalAlpha = 1;
+}
+function nearBot(x, y, rad){ return BOT && Math.hypot(botS.x - x, botS.y - y) < rad + 9 * clamp(botS.s, .6, 1.5); }
+
+/* ---------- reads & replay ---------- */
+function fire(f){
+  const c = BYT.get(f.t); if (!c) return;
+  const row = shown.findIndex(x => x.id === f.id);
+  flashRow(row);
+  if (RM){ land(f, performance.now()); return; }
+  packets.push({f, c, row, t0: performance.now(), hit: 0});
+}
+
+function land(f, t){
+  const c = BYT.get(f.t);
+  flash.set(c.t, t); glow.set(c.t, t);
+  let p = pops.get(c.t);
+  if (!p){
+    const el = document.createElement('div'); el.className = 'pop';
+    el.innerHTML = `<b>${esc(c.t)}</b>${esc(c.n)}`;
+    $('#labels').appendChild(el); p = {el}; pops.set(c.t, p);
+  }
+  p.t0 = t;
+  addLog(f);
+}
+
+// One queue for replays and live arrivals, so the log always reads in order.
+const queue = [];
+function pump(){
+  replay.timer = 0;
+  const f = queue.shift();
+  if (!f){
+    if (replay.on){ replay.on = false; if (ST.mode === 'sample' || ST.mode === 'cloud') replay.timer = setTimeout(startReplay, 9000); }
+    return;
+  }
+  fire(f);
+  replay.timer = setTimeout(pump, RM ? 250 : 1450);
+}
+function enqueue(list){ queue.push(...list); if (!replay.timer) pump(); }
+
+function startReplay(){
+  clearTimeout(replay.timer); replay.timer = 0; queue.length = 0;
+  const list = shown.slice().reverse();
+  if (!list.length) return;
+  $('#log').innerHTML = '';
+  replay.on = true; replay.total = list.length;
+  enqueue(list);
+}
+
+/* ---------- camera ---------- */
+function aimAt(p, dist){
+  const r = Math.hypot(p[0], p[2]) || 1;
+  view.goal = {yaw: Math.atan2(-p[0], -p[2]), pitch: clamp(Math.atan(-p[1] / r), -.9, .9), dist};
+}
+
+function focusCompany(c){
+  aimAt(c.p, 620); flash.set(c.t, performance.now()); openPanel(c);
+}
+
+/* ---------- layout ---------- */
+function resize(){
+  const r = stage.getBoundingClientRect();
+  W = r.width; H = r.height; DPR = Math.min(2, window.devicePixelRatio || 1); phone = W < 720; vert = PORTRAIT.matches;
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  renderList();
+  const rr = $('#reads').getBoundingClientRect();
+  let span;
+  if (vert){
+    const top = rr.bottom - r.top, room = Math.max(160, H - top);
+    leftEdge = 0; span = W;
+    CX = W / 2; CY = top + room * .17;
+    BX = W / 2; BY = top + room * .6;
+    FF = Math.min(W * .47 * 900 / 250, room * .38 * 900 / 320);
+    listBottom = top;
+  } else {
+    const left = rr.right - r.left; span = Math.max(120, W - left); leftEdge = left;
+    CX = left + span * (phone ? .15 : .2); CY = H * .52;
+    BX = left + span * (phone ? .6 : .63); BY = H * (phone ? .5 : .52);
+    FF = Math.min(H * 1.2, span * (phone ? 1.05 : 1.25));
+  }
+  const tag = $('#ctag'); tag.style.transform = vert ? `translate(${CX + 30}px,${CY - 11}px)` : `translate(${CX - tag.offsetWidth / 2}px,${CY + (phone ? 20 : 30)}px)`;
+  SECT.forEach(s => s.w = s.el.offsetWidth);
+  stage.classList.toggle('focus', panelOpen && vert);
+  const all = $('#sector').options[0]; if (all) all.textContent = phone ? 'ALL' : `ALL ${N} COMPANIES`;
+  nebula = document.createElement('canvas'); nebula.width = Math.max(1, W | 0); nebula.height = Math.max(1, H | 0);
+  const g = nebula.getContext('2d');
+  let gr = g.createRadialGradient(BX, BY, 0, BX, BY, Math.max(W, H) * .55);
+  gr.addColorStop(0, 'rgba(40,46,90,.34)'); gr.addColorStop(.45, 'rgba(20,18,48,.18)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  gr = g.createRadialGradient(CX, CY, 0, CX, CY, span * .35);
+  gr.addColorStop(0, 'rgba(90,60,10,.22)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  measureRows();
+}
+
+/* ---------- drawing ---------- */
+function project(){
+  const cy = Math.cos(view.yaw), sy = Math.sin(view.yaw), cp = Math.cos(view.pitch), sp = Math.sin(view.pitch), d = view.dist, bx = BX + shiftX, by = BY + shiftY, F = FF * zoomK;
+  for (let i = 0; i < N; i++){
+    const p = COS[i].p, x1 = p[0] * cy - p[2] * sy, z1 = p[0] * sy + p[2] * cy, y2 = p[1] * cp - z1 * sp, z2 = p[1] * sp + z1 * cp, s = F / Math.max(60, d + z2);
+    PXs[i] = bx + x1 * s; PYs[i] = by - y2 * s; PSs[i] = s; PZs[i] = z2;
+  }
+  { const p = botS.p, x1 = p[0] * cy - p[2] * sy, z1 = p[0] * sy + p[2] * cy, y2 = p[1] * cp - z1 * sp, z2 = p[1] * sp + z1 * cp, k = F / Math.max(60, d + z2);
+    botS.x = bx + x1 * k; botS.y = by - y2 * k; botS.z = z2; botS.s = k; }
+  for (const s of SECT){
+    const p = s.p, x1 = p[0] * cy - p[2] * sy, z1 = p[0] * sy + p[2] * cy, y2 = p[1] * cp - z1 * sp, z2 = p[1] * sp + z1 * cp, k = F / Math.max(60, d + z2);
+    s.sx = bx + x1 * k; s.sy = by - y2 * k; s.sz = z2; s.ss = k;
+  }
+}
+
+function drawStars(t){
+  const k = .5, cy = Math.cos(view.yaw * k), sy = Math.sin(view.yaw * k), cp = Math.cos(view.pitch * k), sp = Math.sin(view.pitch * k);
+  const G = Math.max(W, H) * .62, ox = W / 2, oy = H / 2;
+  ctx.fillStyle = '#fff';
+  for (let i = 0; i < stars.length; i += 5){
+    const x = stars[i], y = stars[i + 1], z = stars[i + 2];
+    const x1 = x * cy - z * sy, z1 = x * sy + z * cy, y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
+    if (z2 < .12) continue;
+    const sx = ox + x1 / z2 * G, sy2 = oy - y2 / z2 * G;
+    if (sx < 0 || sx > W || sy2 < 0 || sy2 > H) continue;
+    const b = stars[i + 3] * (RM ? 1 : .72 + .28 * Math.sin(t * .0016 + stars[i + 4]));
+    ctx.globalAlpha = b * .9;
+    const sz = b > .62 ? 1.7 : 1.1;
+    ctx.fillRect(sx, sy2, sz, sz);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawWeb(){
+  ctx.lineWidth = .7;
+  for (const s of SECT){
+    const e = s.edges; if (!e.length) continue;
+    ctx.strokeStyle = s.c; ctx.globalAlpha = secFilter && secFilter !== s.k ? .025 : .15;
+    ctx.beginPath();
+    for (let i = 0; i < e.length; i += 2){ ctx.moveTo(PXs[e[i]], PYs[e[i]]); ctx.lineTo(PXs[e[i + 1]], PYs[e[i + 1]]); }
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function compLines(c, a, w){
+  ctx.strokeStyle = SK[c.s].c; ctx.lineWidth = w; ctx.globalAlpha = a; ctx.beginPath();
+  for (const t of c.cp){ const p = BYT.get(t); if (!p) continue; ctx.moveTo(PXs[c.i], PYs[c.i]); ctx.lineTo(PXs[p.i], PYs[p.i]); }
+  ctx.stroke(); ctx.globalAlpha = 1;
+}
+
+function drawDots(t){
+  const live = colorMode === 'move' && pricesLive(), base = phone ? 3.4 : 3.2;
+  for (let i = 0; i < N; i++){
+    const c = COS[i], s = PSs[i];
+    let r = base * s, a = .5 + .5 * clamp((260 - PZs[i]) / 520, 0, 1);
+    const f0 = flash.get(c.t);
+    if (f0 !== undefined){ const k = (t - f0) / 2400; if (k < 1){ r *= 1 + 2.4 * (1 - k); a = 1; } else flash.delete(c.t); }
+    if (sel === c){ r *= 1.9; a = 1; }
+    if (secFilter && secFilter !== c.s) a *= .14;
+    let spr = sprites[c.s];
+    if (live){ const q = PX[c.t]; spr = q ? moveSprite(q[1]) : sprites.m3; }
+    const R = r * 3.3;
+    ctx.globalAlpha = a; ctx.drawImage(spr, PXs[i] - R, PYs[i] - R, R * 2, R * 2);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function strokeCurve(b, c0, c1, alpha, width){
+  const g = ctx.createLinearGradient(b[0], b[1], b[6], b[7]);
+  g.addColorStop(0, c0); g.addColorStop(1, c1);
+  ctx.strokeStyle = g;
+  ctx.beginPath(); ctx.moveTo(b[0], b[1]); ctx.bezierCurveTo(b[2], b[3], b[4], b[5], b[6], b[7]);
+  ctx.globalAlpha = alpha * .16; ctx.lineWidth = width * 4; ctx.stroke();
+  ctx.globalAlpha = alpha; ctx.lineWidth = width; ctx.stroke();
+}
+
+function drawFlows(t){
+  if (flowA < .02) return;
+  const warm = '#fff1c2';
+  for (let k = 0; k < shown.length; k++){
+    const f = shown[k], c = BYT.get(f.t), rp = rowPt[k];
+    if (!c || !rp) continue;
+    const dim = (secFilter && secFilter !== c.s ? .18 : 1) * flowA, focus = selFiling && selFiling.id === f.id ? 1.7 : 1;
+    const L = leftCurve(rp), R = rightCurve(PXs[c.i], PYs[c.i]);
+    strokeCurve(L, SK[c.s].c, warm, .62 * dim * focus, 1.1 * focus);
+    strokeCurve(R, warm, SK[c.s].c, .42 * dim * focus, 1 * focus);
+    if (!RM){
+      const u = (t * .00016 + k * .137) % 1, p = u < .5 ? bez(L, u * 2) : bez(R, (u - .5) * 2), rr = phone ? 4 : 5;
+      ctx.globalAlpha = .85 * dim; ctx.drawImage(sprites[c.s], p[0] - rr, p[1] - rr, rr * 2, rr * 2);
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawCrawler(t){
+  const k = Math.max(0, 1 - (t - pulseAt) / 800), R = (phone ? 30 : 46) * (1 + .7 * k) * (RM ? 1 : 1 + .05 * Math.sin(t * .003));
+  ctx.globalAlpha = .95 * flowA; ctx.drawImage(sprites.sun, CX - R, CY - R, R * 2, R * 2); ctx.globalAlpha = 1;
+}
+
+function drawPackets(t){
+  for (let i = packets.length - 1; i >= 0; i--){
+    const p = packets[i], e = t - p.t0, c = p.c;
+    let pt;
+    if (e < 750){
+      const rp = rowPt[p.row];
+      pt = rp ? bez(leftCurve(rp), ease(e / 750)) : [CX, CY];
+    } else if (e < 1650){
+      if (!(p.hit & 1)){ p.hit |= 1; pulseAt = t; }
+      pt = bez(rightCurve(PXs[c.i], PYs[c.i]), ease((e - 750) / 900));
+    } else {
+      land(p.f, t); packets.splice(i, 1); continue;
+    }
+    const R = phone ? 10 : 14;
+    ctx.globalAlpha = 1; ctx.drawImage(sprites.hot, pt[0] - R, pt[1] - R, R * 2, R * 2);
+  }
+}
+
+function placeLabels(t){
+  const sides = [[], []];
+  for (const s of SECT){
+    const off = s.R * s.ss * .5 + 8, w = s.w || 120, front = clamp((260 - s.sz) / 520, 0, 1);
+    let right = s.sx >= BX + shiftX;
+    if (right && s.sx + off + w > W - 4) right = false;
+    else if (!right && s.sx - off - w < leftEdge + 4) right = true;
+    sides[right ? 0 : 1].push({s, right, x: right ? s.sx + off : s.sx - off, y: s.sy - 10, op: secFilter && secFilter !== s.k ? .18 : .45 + .55 * front});
+  }
+  for (const list of sides){
+    list.sort((a, b) => a.y - b.y);
+    for (let i = 1; i < list.length; i++) if (list[i].y - list[i - 1].y < 22) list[i].y = list[i - 1].y + 22;
+    for (const L of list){
+      L.s.el.style.transform = `translate(${L.x.toFixed(1)}px,${L.y.toFixed(1)}px)${L.right ? '' : ' translateX(-100%)'}`;
+      L.s.el.style.opacity = L.op.toFixed(2);
+    }
+  }
+  if (botEl){
+    const w = botEl.offsetWidth || 110, off = 11 * clamp(botS.s, .6, 1.5) + 6;
+    let x = botS.x + off, y = botS.y - 10;
+    if (x + w > W - 4) x = botS.x - off - w;
+    botEl.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
+    botEl.style.opacity = (sheetHidden() ? 0 : 1).toString();
+  }
+  const placed = [];
+  for (const [tk, p] of [...pops].sort((a, b) => PYs[BYT.get(a[0]).i] - PYs[BYT.get(b[0]).i])){
+    const k = (t - p.t0) / 7000, c = BYT.get(tk);
+    if (k >= 1 || !c){ p.el.remove(); pops.delete(tk); continue; }
+    const w = p.w || (p.w = p.el.offsetWidth);
+    let x = PXs[c.i] + 10, y = PYs[c.i] - 26;
+    if (x + w > W - 4) x = PXs[c.i] - 10 - w;
+    x = Math.max(4, x);
+    for (const q of placed) if (x < q.x + q.w && q.x < x + w && Math.abs(y - q.y) < 22) y = q.y + 22;
+    placed.push({x, y, w});
+    p.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
+    p.el.style.opacity = (k > .8 ? (1 - k) * 5 : 1).toFixed(2);
+  }
+}
+
+function sheetHidden(){ return panelOpen && vert && !botOpen; }
+let lastT = 0;
+function frame(t){
+  requestAnimationFrame(frame);
+  if (document.hidden || !N) return;
+  const dt = Math.min(.05, (t - (lastT || t)) / 1000); lastT = t;
+  if (view.goal){
+    const g = view.goal, k = 1 - Math.pow(.015, dt);
+    const dy = angleTo(view.yaw, g.yaw), dp = g.pitch - view.pitch, dd = g.dist - view.dist;
+    view.yaw += dy * k; view.pitch += dp * k; view.dist += dd * k;
+    if (Math.abs(dy) + Math.abs(dp) < .002 && Math.abs(dd) < 1) view.goal = null;
+  } else if (!drag){
+    view.yaw += view.vy * dt; view.pitch += view.vp * dt;
+    const damp = Math.pow(.04, dt); view.vy *= damp; view.vp *= damp;
+    if (!RM && t - lastTouch > 4000) view.yaw += .035 * dt;
+  }
+  view.pitch = clamp(view.pitch, -1.15, 1.15);
+  const kk = 1 - Math.pow(.03, dt), sheet = panelOpen && vert;
+  shiftX += ((panelOpen && !phone ? -Math.min(210, W * .15) : 0) - shiftX) * kk;
+  shiftY += ((sheet ? H * .26 - BY : 0) - shiftY) * kk;
+  zoomK += ((sheet ? .6 : 1) - zoomK) * kk;
+  flowA += ((sheet ? 0 : 1) - flowA) * kk;
+  project();
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = '#030407'; ctx.fillRect(0, 0, W, H);
+  ctx.drawImage(nebula, 0, 0, W, H);
+  ctx.globalCompositeOperation = 'lighter';
+  drawStars(t);
+  drawWeb();
+  for (const [tk, t0] of glow){ const k = (t - t0) / 7000, c = BYT.get(tk); if (k >= 1 || !c){ glow.delete(tk); continue; } compLines(c, .9 * (1 - k), 1.3); }
+  if (sel) compLines(sel, .85, 1.3);
+  drawDots(t);
+  drawBot(t);
+  drawFlows(t);
+  drawCrawler(t);
+  drawPackets(t);
+  ctx.globalCompositeOperation = 'source-over';
+  placeLabels(t);
+}
+
+/* ---------- input ---------- */
+const ptrs = new Map();
+let drag = null, pinch = 0;
+function local(e){ const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+function pick(x, y, rad){
+  let best = -1, bd = rad * rad;
+  for (let i = 0; i < N; i++){
+    if (secFilter && COS[i].s !== secFilter) continue;
+    const dx = PXs[i] - x, dy = PYs[i] - y, d = dx * dx + dy * dy;
+    if (d < bd){ bd = d; best = i; }
+  }
+  return best;
+}
+cv.addEventListener('pointerdown', e => {
+  cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, local(e));
+  view.goal = null; lastTouch = performance.now();
+  if (ptrs.size === 1){ drag = {p: local(e), moved: 0, t: performance.now()}; cv.classList.add('drag'); }
+  else if (ptrs.size === 2){ const [a, b] = [...ptrs.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); drag = null; }
+});
+cv.addEventListener('pointermove', e => {
+  const p = local(e);
+  if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, p);
+  if (ptrs.size === 2){
+    const [a, b] = [...ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    if (pinch){ view.dist = clamp(view.dist * pinch / d, 360, 2200); } pinch = d; lastTouch = performance.now(); return;
+  }
+  if (drag){
+    const dx = p[0] - drag.p[0], dy = p[1] - drag.p[1], now = performance.now(), ddt = Math.max(1, now - drag.t) / 1000;
+    view.yaw += dx * .006; view.pitch += dy * .005;
+    view.vy = dx * .006 / ddt * .5; view.vp = dy * .005 / ddt * .5;
+    drag.moved += Math.abs(dx) + Math.abs(dy); drag.p = p; drag.t = now; lastTouch = now;
+    $('#tip').hidden = true;
+    return;
+  }
+  if (e.pointerType === 'mouse'){
+    const i = pick(p[0], p[1], 10), tip = $('#tip'), ob = nearBot(p[0], p[1], 10);
+    cv.classList.toggle('over', i >= 0 || ob);
+    if (ob){ tip.innerHTML = '<b>SPCX</b>SpaceX paper-trading bot'; tip.style.transform = `translate(${p[0] + 14}px,${p[1] + 12}px)`; tip.hidden = false; }
+    else if (i >= 0){ const c = COS[i]; tip.innerHTML = `<b>${esc(c.t)}</b>${esc(c.n)}`; tip.style.transform = `translate(${p[0] + 14}px,${p[1] + 12}px)`; tip.hidden = false; }
+    else tip.hidden = true;
+  }
+});
+function endPointer(e){
+  const p = local(e), wasClick = drag && drag.moved < 6 && ptrs.size === 1;
+  ptrs.delete(e.pointerId);
+  if (ptrs.size < 2) pinch = 0;
+  if (wasClick){
+    if (nearBot(p[0], p[1], e.pointerType === 'mouse' ? 12 : 22)) openBot();
+    else { const i = pick(p[0], p[1], e.pointerType === 'mouse' ? 12 : 22);
+    if (i >= 0) openPanel(COS[i]); else if (!$('#panel').hidden) closePanel(); }
+  }
+  if (!ptrs.size){ drag = null; cv.classList.remove('drag'); }
+}
+cv.addEventListener('pointerup', endPointer);
+cv.addEventListener('pointercancel', endPointer);
+cv.addEventListener('pointerleave', () => { $('#tip').hidden = true; });
+cv.addEventListener('wheel', e => { e.preventDefault(); view.goal = null; lastTouch = performance.now(); view.dist = clamp(view.dist * Math.exp(e.deltaY * .0012), 360, 2200); }, {passive: false});
+
+$('#readList').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const f = shown[+b.dataset.k]; if (!f) return;
+  const c = BYT.get(f.t); aimAt(c.p, 700); openPanel(c, f); fire(f);
+});
+$('#panel').addEventListener('click', e => {
+  if (e.target.closest('.x')){ closePanel(); return; }
+  const b = e.target.closest('button[data-t]'); if (b){ const c = BYT.get(b.dataset.t); if (c) focusCompany(c); return; }
+  const r = e.target.closest('button[data-id]'); if (r){ const f = FIL.find(x => x.id === r.dataset.id); if (f) openPanel(BYT.get(f.t), f); }
+});
+$('#replay').addEventListener('click', startReplay);
+$('#botChip').addEventListener('click', () => openBot());
+$('#sector').addEventListener('change', e => {
+  secFilter = e.target.value;
+  const s = SK[secFilter];
+  if (s) aimAt(s.p, 720); else view.goal = {yaw: view.yaw, pitch: .2, dist: 900};
+});
+document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
+  if (b.dataset.mode === 'move' && !pricesLive()){
+    $('#feedText').textContent = ST.mode === 'sample' ? 'MOVE COLORS NEED LIVE PRICES FROM THE CRAWLER' : ST.mode === 'cloud' ? 'NO PRICES YET · THEY UPDATE EVERY 30 MIN WHILE THE MARKET IS OPEN' : 'NO PRICES YET · TRY AGAIN IN A MINUTE';
+    holdFeed = Date.now() + 3500; return;
+  }
+  colorMode = b.dataset.mode;
+  document.querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x === b));
+}));
+
+const q = $('#q'), hits = $('#hits');
+function results(s){
+  s = s.trim().toLowerCase(); if (!s) return [];
+  const a = COS.filter(c => c.t.toLowerCase().startsWith(s)), b = COS.filter(c => !c.t.toLowerCase().startsWith(s) && c.n.toLowerCase().includes(s));
+  const r = a.concat(b).slice(0, 8);
+  if (BOT && ('spcx spacex bot'.split(' ').some(w => w.startsWith(s) || s.startsWith(w)))) r.unshift({t: '__BOT__', n: 'SpaceX paper-trading bot'});
+  return r.slice(0, 8);
+}
+q.addEventListener('input', () => {
+  const r = results(q.value);
+  if (!q.value.trim()){ hits.hidden = true; return; }
+  hits.innerHTML = r.length ? r.map((c, i) => `<li><button type="button" data-t="${esc(c.t)}" class="${i ? '' : 'on'}"><b>${esc(c.t === '__BOT__' ? 'SPCX' : c.t)}</b>${esc(c.n)}</button></li>`).join('') : '<li class="none">No match</li>';
+  hits.hidden = false;
+});
+q.addEventListener('keydown', e => {
+  const bs = [...hits.querySelectorAll('button')], i = bs.findIndex(b => b.classList.contains('on'));
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp'){
+    e.preventDefault(); if (!bs.length) return;
+    const j = (i + (e.key === 'ArrowDown' ? 1 : -1) + bs.length) % bs.length;
+    bs.forEach((b, k) => b.classList.toggle('on', k === j));
+  } else if (e.key === 'Enter'){
+    e.preventDefault(); const b = bs[Math.max(0, i)]; if (b) choose(b.dataset.t);
+  } else if (e.key === 'Escape'){ hits.hidden = true; q.blur(); }
+});
+hits.addEventListener('click', e => { const b = e.target.closest('button'); if (b) choose(b.dataset.t); });
+q.addEventListener('blur', () => setTimeout(() => { hits.hidden = true; }, 150));
+function choose(t){ if (t === '__BOT__'){ q.value = ''; hits.hidden = true; q.blur(); openBot(); return; } const c = BYT.get(t); if (!c) return; q.value = ''; hits.hidden = true; q.blur(); focusCompany(c); }
+document.addEventListener('keydown', e => {
+  if (e.key === '/' && document.activeElement !== q){ e.preventDefault(); q.focus(); }
+  if (e.key === 'Escape' && !$('#panel').hidden) closePanel();
+});
+
+/* ---------- status line, clock, live polling ---------- */
+let holdFeed = 0;
+const nxFmt = new Intl.DateTimeFormat('en-US', {timeZone: 'America/Chicago', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
+const dayFmt = new Intl.DateTimeFormat('en-US', {timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit'});
+function whenNY(ms){
+  const p = nxFmt.formatToParts(ms), g = t => (p.find(x => x.type === t) || {}).value || '';
+  return (dayFmt.format(ms) === dayFmt.format(Date.now()) ? '' : g('weekday').toUpperCase() + ' ') + g('hour') + ':' + g('minute') + ' CT';
+}
+function feedText(){
+  const n = N.toLocaleString(), m = (ST.filings || FIL.length).toLocaleString(), errAt = Date.parse(ST.last_error_at || '');
+  if (ST.last_error && errAt > (Date.parse(ST.updated || '') || 0)) return `SEC REFRESH FAILED ${ago((Date.now() - errAt) / 1000)} · ${String(ST.last_error).toUpperCase()}`;
+  if (replay.on) return `REPLAY OF THE LAST ${replay.total} READS · ${n} COS · ${m} FILINGS`;
+  if (ST.mode === 'sample') return `SAMPLE FEED · ${n} COS · ${m} FILINGS`;
+  if (ST.mode === 'cloud'){
+    const age = (Date.now() - Date.parse(ST.updated || '')) / 1000, nx = Date.parse(ST.next || '');
+    if (!(age < (ST.expect_seconds || 129600))) return `FEED STALE · LAST SEC UPDATE ${ago(age)} · ${n} COS · ${m} FILINGS`;
+    return `SEC FEED · UPDATED ${ago(age)}${nx > Date.now() ? ' · NEXT ' + whenNY(nx) : ''} · ${n} COS · ${m} FILINGS`;
+  }
+  if (ST.sweep) return `SWEEPING SEC FILINGS ${ST.sweep.done}/${ST.sweep.total} · ${n} COS`;
+  const age = (Date.now() - Date.parse(ST.last_poll || ST.updated || '')) / 1000;
+  if (ST.state === 'stopped' || !(age < (ST.expect_seconds || 240))) return `CRAWLER OFFLINE · LAST POLL ${ago(age)} · ${n} COS · ${m} FILINGS`;
+  if (ST.state === 'paused') return `SEC ASKED FOR A PAUSE · BACK SOON · ${n} COS · ${m} FILINGS`;
+  return `LIVE · POLLED ${ago(age)} · ${n} COS · ${m} FILINGS`;
+}
+function tick(){
+  $('#clock').textContent = nyFmt.format(new Date()) + ' CT';
+  const live = pricesLive(), px = $('#pxState');
+  px.textContent = live ? (Date.now() - pxUpdated < 45 * 60e3 ? 'LIVE ' : '') + nyFmt.format(pxUpdated).slice(0, 5) + ' CT' : 'OFF'; px.classList.toggle('live', !!live);
+  if (Date.now() > holdFeed) $('#feedText').textContent = feedText();
+}
+
+async function poll(){
+  getJSON('bot.json').then(setBot);
+  const st = await getJSON('status.json');
+  if (!st) return;
+  setStatus(st);
+  if (!shown.length) renderList();
+  if (st.mode === 'sample' || st.updated === lastStatusStamp) return;
+  lastStatusStamp = st.updated;
+  const [fi, px] = await Promise.all([getJSON('filings.json'), getJSON('prices.json')]);
+  setPrices(px);
+  if (!fi) return;
+  const known = new Set(FIL.map(f => f.id));
+  setFilings(fi);
+  const fresh = FIL.filter(f => !known.has(f.id)).slice(0, 6).reverse();
+  if (known.size) enqueue(fresh);
+  else if (FIL.length && !replay.on) startReplay();
+}
+
+async function boot(){
+  const [co, fi, st, px] = await Promise.all(['companies.json', 'filings.json', 'status.json', 'prices.json'].map(getJSON));
+  if (!co){
+    $('#readsEmpty').hidden = false;
+    $('#readsEmpty').textContent = 'Could not load the company list. Try reloading the page.';
+    $('#feedText').textContent = 'NO DATA';
+    return;
+  }
+  setCompanies(co); setStatus(st); setPrices(px);
+  getJSON('bot.json').then(setBot);
+  lastStatusStamp = st && st.updated || '';
+  layout();
+  setFilings(fi);
+  resize();
+  new ResizeObserver(resize).observe(stage);
+  requestAnimationFrame(frame);
+  tick(); setInterval(tick, 1000);
+  setInterval(poll, 20000);
+  if (shown.length) setTimeout(startReplay, 700);
+}
+boot();
+}
+</script>
+</body>
+</html>

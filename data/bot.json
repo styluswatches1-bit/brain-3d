@@ -1,0 +1,103 @@
+{
+ "updated": "2026-12-17T05:13:34Z",
+ "ticker": "SPCX",
+ "name": "SpaceX",
+ "paper_only": true,
+ "day": "2026-12-16",
+ "close": 147.21,
+ "change_pct": -1.37,
+ "start_cash": 10.0,
+ "trading_enabled": true,
+ "paused": [],
+ "data_status": "ok",
+ "account": {
+  "rule": "auto-pick",
+  "about": "Every 20 trading days, switch to whichever rule above has made the most so far",
+  "value": 9.88,
+  "return_pct": -1.17,
+  "holding": true,
+  "shares": 0.067069,
+  "cash": 0.01,
+  "action": "no change",
+  "started": "2026-12-16",
+  "why": "It is following buy_hold, picked on 2026-11-19.",
+  "broker": "Alpaca paper"
+ },
+ "trades": [
+  {
+   "time": "2026-12-16T15:49:58+00:00",
+   "side": "buy",
+   "qty": 0.067069,
+   "price": 148.8
+  }
+ ],
+ "history": [
+  {
+   "date": "2026-12-16",
+   "value": 9.88
+  }
+ ],
+ "practice": [
+  {
+   "rule": "hold",
+   "about": "Buy on day one and hold",
+   "value": 10.0,
+   "return_pct": 0.0,
+   "holding": false,
+   "shares": 0.0,
+   "cash": 10.0,
+   "action": "BUY at next open",
+   "started": "2026-12-16",
+   "why": "Always holds SPCX.",
+   "waiting": "buy"
+  },
+  {
+   "rule": "auto-pick",
+   "about": "Every 20 trading days, switch to whichever rule above has made the most so far",
+   "value": 10.0,
+   "return_pct": 0.0,
+   "holding": false,
+   "shares": 0.0,
+   "cash": 10.0,
+   "action": "BUY at next open",
+   "started": "2026-12-16",
+   "why": "It is following buy_hold, picked on 2026-11-19.",
+   "waiting": "buy"
+  },
+  {
+   "rule": "rsi-dip",
+   "about": "Buy when RSI(2) drops below 25 (oversold), sell when it rises above 90",
+   "value": 10.0,
+   "return_pct": 0.0,
+   "holding": false,
+   "shares": 0.0,
+   "cash": 10.0,
+   "action": "no change",
+   "started": "2026-12-16",
+   "why": "RSI(2) is 56. It buys below 25 and sells above 90."
+  },
+  {
+   "rule": "trend-10-30",
+   "about": "Hold while the 10-day average price is above the 30-day average",
+   "value": 10.0,
+   "return_pct": 0.0,
+   "holding": false,
+   "shares": 0.0,
+   "cash": 10.0,
+   "action": "BUY at next open",
+   "started": "2026-12-16",
+   "why": "The 10-day average ($139.94) is above the 30-day average ($137.38).",
+   "waiting": "buy"
+  }
+ ],
+ "daily": {
+  "date": "2026-12-16",
+  "headline": "SPCX fell 1.4% to $147.21.",
+  "what_happened": "hold, auto-pick, trend-10-30 will buy at the next open.",
+  "watch": "Nothing unusual.",
+  "concerns": [],
+  "by": "rule-based"
+ },
+ "weekly": null,
+ "repo": "https://github.com/styluswatches1-bit/spacex-paper-bot"
+}
