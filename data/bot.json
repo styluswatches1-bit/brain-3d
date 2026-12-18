@@ -1,11 +1,11 @@
 {
- "updated": "2026-12-17T22:03:01Z",
+ "updated": "2026-12-18T22:00:48Z",
  "ticker": "SPCX",
  "name": "SpaceX",
  "paper_only": true,
- "day": "2026-12-17",
- "close": 152.41,
- "change_pct": 3.53,
+ "day": "2026-12-18",
+ "close": 154.0,
+ "change_pct": 1.04,
  "start_cash": 10.0,
  "trading_enabled": true,
  "paused": [],
@@ -13,14 +13,14 @@
  "account": {
   "rule": "auto-pick",
   "about": "Every 20 trading days, switch to whichever rule above has made the most so far",
-  "value": 10.23,
-  "return_pct": 2.32,
+  "value": 10.34,
+  "return_pct": 3.39,
   "holding": true,
   "shares": 0.067069,
   "cash": 0.01,
   "action": "no change",
   "started": "2026-12-16",
-  "why": "It is following buy_hold, picked on next open.",
+  "why": "It is following buy_hold, picked on 2026-12-18.",
   "broker": "Alpaca paper"
  },
  "trades": [
@@ -39,14 +39,18 @@
   {
    "date": "2026-12-17",
    "value": 10.23
+  },
+  {
+   "date": "2026-12-18",
+   "value": 10.34
   }
  ],
  "practice": [
   {
    "rule": "hold",
    "about": "Buy on day one and hold",
-   "value": 10.24,
-   "return_pct": 2.39,
+   "value": 10.35,
+   "return_pct": 3.46,
    "holding": true,
    "shares": 0.067181,
    "cash": 0.0,
@@ -57,14 +61,14 @@
   {
    "rule": "auto-pick",
    "about": "Every 20 trading days, switch to whichever rule above has made the most so far",
-   "value": 10.24,
-   "return_pct": 2.39,
+   "value": 10.35,
+   "return_pct": 3.46,
    "holding": true,
    "shares": 0.067181,
    "cash": 0.0,
    "action": "no change",
    "started": "2026-12-16",
-   "why": "It is following buy_hold, picked on next open."
+   "why": "It is following buy_hold, picked on 2026-12-18."
   },
   {
    "rule": "rsi-dip",
@@ -76,24 +80,24 @@
    "cash": 10.0,
    "action": "no change",
    "started": "2026-12-16",
-   "why": "RSI(2) is 86. It buys below 25 and sells above 90."
+   "why": "RSI(2) is 90. It buys below 25 and sells above 90."
   },
   {
    "rule": "trend-10-30",
    "about": "Hold while the 10-day average price is above the 30-day average",
-   "value": 10.24,
-   "return_pct": 2.39,
+   "value": 10.35,
+   "return_pct": 3.46,
    "holding": true,
    "shares": 0.067181,
    "cash": 0.0,
    "action": "no change",
    "started": "2026-12-16",
-   "why": "The 10-day average ($141.31) is above the 30-day average ($137.93)."
+   "why": "The 10-day average ($143.51) is above the 30-day average ($138.95)."
   }
  ],
  "daily": {
-  "date": "2026-12-17",
-  "headline": "SPCX rose 3.5% to $152.41.",
+  "date": "2026-12-18",
+  "headline": "SPCX rose 1.0% to $154.00.",
   "what_happened": "No rule changed its mind, so there are no orders for tomorrow.",
   "watch": "Nothing unusual.",
   "concerns": [],
