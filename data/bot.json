@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-18T22:00:48Z",
+ "updated": "2026-12-19T00:56:18Z",
  "ticker": "SPCX",
  "name": "SpaceX",
  "paper_only": true,
@@ -103,6 +103,19 @@
   "concerns": [],
   "by": "rule-based"
  },
- "weekly": null,
+ "weekly": {
+  "week": "2026-W51",
+  "grade": "A",
+  "grade_reason": "Every check passed: all daily runs happened, the data was clean, and every live account matched its backtest replay.",
+  "note": "So far auto-pick leads the active rules at +3.5% versus +3.5% for buy-and-hold over the same days. Treat short-term results as mostly luck.",
+  "suggestions": [
+   "Keep the lineup steady. Rules need about 40 trading days of live results before they can be judged.",
+   "There's room in the lineup for a new kind of idea, such as a rule that steps aside around earnings days, which needs a small code change.",
+   "Optional, later: add ANTHROPIC_API_KEY to switch on the AI news scout, researcher, skeptic and leader."
+  ],
+  "changes": [
+   "Added small-wins-take-3-stop-10 with a fresh $10 paper account."
+  ]
+ },
  "repo": "https://github.com/styluswatches1-bit/spacex-paper-bot"
 }
